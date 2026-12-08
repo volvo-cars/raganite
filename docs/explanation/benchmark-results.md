@@ -70,11 +70,25 @@ in a single pass, excluding adversarial questions. It used
 [Mem0 evaluation prompts](https://arxiv.org/html/2504.19413v1#S4.T2), with up
 to 60 retrieved conversation chunks per answer.
 
+## GraphRAG-Bench
+
+Raganite scored **73.82** overall correctness on Medical (2,010 of 2,062
+questions scored) and **60.66** on Novel (1,920 of 2,010 scored).
+
+Both subsets used `BAAI/bge-large-en-v1.5` embeddings from HuggingFace and GPT-4o mini via Azure
+OpenAI for answer generation and judging.
+
+The [official GraphRAG-Bench results](https://graphrag-bench.github.io/) are
+published on the benchmark website. The [Raganite evaluation report](https://github.com/volvo-cars/raganite/blob/main/benchmark/graphrag_bench/README.md)
+lists the category scores, evaluation settings, and instructions for rerunning
+the benchmark.
+
 ## Run the benchmarks yourself
 
-From a repository checkout, run `uv sync --locked` and configure your
-[model credentials](../guides/providers.md). The harness downloads pinned
-datasets and writes per-question results and a summary to `benchmark/results/`.
+For the document and conversation QA benchmarks, run `uv sync --locked` from a
+repository checkout and configure your [model credentials](../guides/providers.md).
+The harness downloads pinned datasets and writes per-question results and a
+summary to `benchmark/results/`.
 
 ### Document question answering
 
