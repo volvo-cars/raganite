@@ -13,6 +13,7 @@ from raganite.backends.sqlite import SQLiteBackend
 from raganite.config import RaganiteConfig, RetrievalConfig, SQLiteConfig
 from raganite.graph import KnowledgeGraph
 from raganite.retrieval import Retriever
+from raganite.retrieval._base import ANSWER_PROMPT
 
 _USAGE = {
     "input_tokens": 8,
@@ -37,6 +38,7 @@ class AnsweringChat(BaseChatModel):
         return "answering"
 
     def _generate(self, messages, stop=None, run_manager=None, **kwargs) -> ChatResult:
+        self._system = messages[0]
         self._seen = messages[-1].content
         self._options = kwargs
         message = AIMessage(
@@ -120,7 +122,9 @@ def test_chunks_of_one_file_stay_separate_passages():
         backend.close()
 
 
-def test_query_answers_from_the_retrieved_passages():
+@pytest.mark.asyncio
+@pytest.mark.parametrize("use_async_query", [False, True])
+async def test_query_answers_from_the_retrieved_passages(use_async_query):
     backend = _backend()
     model = AnsweringChat()
     retriever = Retriever(
@@ -130,10 +134,16 @@ def test_query_answers_from_the_retrieved_passages():
         RetrievalConfig(use_triples=False, rerank_passages=False, workers=1),
     )
     try:
-        result = retriever.query("What is the capital of France?")
+        question = "What is the capital of France?"
+        result = await retriever.aquery(question) if use_async_query else retriever.query(question)
         assert result.answer == "Paris"
         assert result.passages[0].source == "a.md"
-        assert "Paris is the capital of France" in model._seen
+        assert model._system.type == "system"
+        assert model._system.content == ANSWER_PROMPT
+        assert model._seen == (
+            f"Passages:\n[1] {result.passages[0].title}\nParis is the capital of France"
+            f"\n\nQuestion: {question}"
+        )
         assert "response_format" not in model._options
         assert result.usage.stages["query.answer"].total_tokens == 18
     finally:
@@ -158,24 +168,6 @@ def test_graph_query_uses_the_same_answer():
         assert result.passages[0].text == "Paris is the capital of France"
     finally:
         graph.close()
-
-
-@pytest.mark.asyncio
-async def test_aquery_answers_from_the_retrieved_passages():
-    backend = _backend()
-    retriever = Retriever(
-        backend,
-        FixedEmbeddings(),
-        AnsweringChat(),
-        RetrievalConfig(use_triples=False, rerank_passages=False, workers=1),
-    )
-    try:
-        result = await retriever.aquery("What is the capital of France?")
-        assert result.answer == "Paris"
-        assert result.passages[0].source == "a.md"
-    finally:
-        retriever.close()
-        backend.close()
 
 
 @pytest.mark.asyncio

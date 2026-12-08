@@ -153,7 +153,8 @@ tests/Reports
 *__pycache__
 Reports/*
 
-# Local graph directories and generated benchmark files
+# Retained local evaluation workspaces and generated benchmark files
+/eval/
 .raganite/
 /benchmark/data/
 /benchmark/results/
